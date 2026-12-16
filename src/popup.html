@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>UniTabs</title>
+  <style>
+    body { font: 13px system-ui, sans-serif; width: 280px; margin: 12px; }
+    label { display: block; margin: 8px 0; }
+    textarea { width: 100%; box-sizing: border-box; }
+    button { margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1 style="font-size: 15px; margin: 0 0 8px">UniTabs</h1>
+  <p id="stats" aria-live="polite"></p>
+  <label><input type="checkbox" id="paused"> Pause (allow duplicate tabs)</label>
+  <label><input type="checkbox" id="ignoreFragment"> Ignore the part after # in URLs</label>
+  <label for="allowList">Never check these domains (one per line):</label>
+  <textarea id="allowList" rows="4" placeholder="meet.google.com"></textarea>
+  <button type="button" id="closeNow">Close duplicate tabs now</button>
+  <p id="result" aria-live="polite"></p>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

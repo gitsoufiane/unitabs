@@ -1,0 +1,10 @@
+{
+  "name": "unitabs",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/normalize.test.js",
+    "test:e2e": "node test/e2e.mjs"
+  }
+}
