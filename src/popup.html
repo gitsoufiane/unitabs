@@ -2,23 +2,49 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
   <title>UniTabs</title>
-  <style>
-    body { font: 13px system-ui, sans-serif; width: 280px; margin: 12px; }
-    label { display: block; margin: 8px 0; }
-    textarea { width: 100%; box-sizing: border-box; }
-    button { margin-top: 8px; }
-  </style>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <h1 style="font-size: 15px; margin: 0 0 8px">UniTabs</h1>
-  <p id="stats" aria-live="polite"></p>
-  <label><input type="checkbox" id="paused"> Pause (allow duplicate tabs)</label>
-  <label><input type="checkbox" id="ignoreFragment"> Ignore the part after # in URLs</label>
-  <label for="allowList">Never check these domains (one per line):</label>
-  <textarea id="allowList" rows="4" placeholder="meet.google.com"></textarea>
-  <button type="button" id="closeNow">Close duplicate tabs now</button>
-  <p id="result" aria-live="polite"></p>
+  <header class="bar">
+    <img src="../icons/icon32.png" alt="" width="22" height="22">
+    <h1>UniTabs</h1>
+    <label class="switch" title="Turn automatic closing on or off">
+      <input type="checkbox" id="active" role="switch">
+      <span class="track" aria-hidden="true"></span>
+      <span class="switch-text" id="activeText">On</span>
+    </label>
+  </header>
+
+  <main>
+    <section class="summary" aria-live="polite">
+      <div>
+        <p class="big" id="count">0</p>
+        <p class="muted" id="countLabel">duplicate tabs open</p>
+      </div>
+      <button type="button" class="primary" id="mergeAll" hidden>Merge all</button>
+    </section>
+
+    <p class="empty" id="empty" hidden><span aria-hidden="true">✨</span> Every tab is unique.</p>
+    <ul class="sets" id="sets" aria-label="Duplicate pages"></ul>
+
+    <section id="recentBox" hidden>
+      <h2>Recently stopped</h2>
+      <ul class="recent" id="recent"></ul>
+    </section>
+
+    <details class="settings">
+      <summary>Settings</summary>
+      <label class="row"><span>Color duplicate tabs in groups</span><input type="checkbox" id="colorDuplicates" role="switch"></label>
+      <label class="row"><span>Ignore the part after <code>#</code> in URLs</span><input type="checkbox" id="ignoreFragment" role="switch"></label>
+      <label for="allowList" class="label">Allow duplicates on these domains</label>
+      <textarea id="allowList" rows="3" placeholder="meet.google.com&#10;docs.google.com" spellcheck="false"></textarea>
+      <p class="muted small">One domain per line. Shortcut to merge all: <kbd id="shortcut">Alt+Shift+U</kbd></p>
+    </details>
+  </main>
+
+  <footer class="muted small" id="stats"></footer>
   <script type="module" src="popup.js"></script>
 </body>
 </html>

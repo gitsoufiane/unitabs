@@ -1,9 +1,11 @@
 import { urlKey } from './normalize.js';
 import { getSettings } from './settings.js';
+import { getDuplicateSets, colorDuplicates, cleanupGroups, addRecent, mergeSets } from './actions.js';
 
 // Our own choice: long enough for Chrome to restore a large session at startup.
 const STARTUP_GRACE_MS = 10_000;
 const MENU_ID = 'open-allow-duplicate';
+const BADGE_COLOR = '#E8590C';
 
 // Tabs that may still be closed: created after startup, before their first real page settles.
 // shortcut: kept in memory, so a service worker restart forgets fresh tabs; move to storage.session if that shows up.
@@ -30,8 +32,16 @@ function markFresh(tabId) {
   freshTabs.set(tabId, { committedHttp: false });
 }
 
-async function updateBadge(unseenCount) {
-  await chrome.action.setBadgeText({ text: unseenCount ? String(unseenCount) : '' });
+// Badge = number of extra copies open now. Colors follow the same sets when the user turned them on.
+async function refresh() {
+  const settings = await getSettings();
+  const sets = await getDuplicateSets();
+  const extra = sets.reduce((n, set) => n + set.tabs.length - 1, 0);
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
+  await chrome.action.setBadgeText({ text: extra ? String(extra) : '' });
+  await chrome.action.setTitle({ title: extra ? `UniTabs: ${extra} duplicate tab(s)` : 'UniTabs: no duplicate tabs' });
+  if (settings.colorDuplicates) await colorDuplicates();
+  await cleanupGroups();
 }
 
 async function check(tabId, url) {
@@ -66,14 +76,14 @@ async function check(tabId, url) {
   }
   await chrome.tabs.remove(losers.map((t) => t.id));
 
-  const background = !losers.some((t) => t.active);
-  if (!background) {
+  if (losers.some((t) => t.active)) {
     await chrome.tabs.update(keeper.id, { active: true });
     await chrome.windows.update(keeper.windowId, { focused: true });
   }
-  const unseenCount = settings.unseenCount + (background ? losers.length : 0);
-  await chrome.storage.local.set({ closedCount: settings.closedCount + losers.length, unseenCount });
-  await updateBadge(unseenCount);
+  if (!tab.incognito) {
+    await addRecent([{ url, title: keeper.title || url, at: Date.now() }]);
+  }
+  await chrome.storage.local.set({ closedCount: settings.closedCount + losers.length });
 }
 
 async function onCommitted(details) {
@@ -90,10 +100,14 @@ async function onCommitted(details) {
 
 chrome.runtime.onStartup.addListener(() => {
   startupUntil = Date.now() + STARTUP_GRACE_MS;
+  enqueue(refresh);
 });
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(async () => {
+  // onInstalled also fires on update, when the menu item can already exist.
+  await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({ id: MENU_ID, title: 'Open link in new tab (allow duplicate)', contexts: ['link'] });
+  enqueue(refresh);
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -115,9 +129,27 @@ chrome.webNavigation.onCreatedNavigationTarget.addListener((details) => {
   enqueue(() => check(details.tabId, details.url));
 });
 
-chrome.webNavigation.onCommitted.addListener((details) => enqueue(() => onCommitted(details)));
+chrome.webNavigation.onCommitted.addListener((details) => {
+  enqueue(() => onCommitted(details));
+  if (details.frameId === 0) enqueue(refresh);
+});
+
+chrome.webNavigation.onHistoryStateUpdated.addListener((details) => {
+  if (details.frameId === 0) enqueue(refresh);
+});
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   freshTabs.delete(tabId);
   closingTabs.delete(tabId);
+  enqueue(refresh);
+});
+
+chrome.tabs.onAttached.addListener(() => enqueue(refresh));
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command === 'merge-duplicates') enqueue(async () => mergeSets(await getDuplicateSets()));
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && ['colorDuplicates', 'ignoreFragment', 'allowList'].some((k) => k in changes)) enqueue(refresh);
 });

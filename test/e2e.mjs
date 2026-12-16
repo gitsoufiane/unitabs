@@ -62,6 +62,7 @@ try {
       const tabs = await chrome.tabs.query({});
       await chrome.tabs.remove(tabs.filter((t) => t.url.includes('.test')).map((t) => t.id));
       await chrome.storage.local.clear();
+      await chrome.storage.session.clear();
     });
     await settle();
   };
@@ -80,7 +81,7 @@ try {
     await pageB.close();
   });
 
-  await step('Cmd+click (background tab): new tab closes, current tab stays, badge shows 1', async () => {
+  await step('Cmd+click (background tab): new tab closes, current tab stays, badge is empty', async () => {
     const pageB = await context.newPage();
     await pageB.goto(`${base}/b`);
     await pageB.bringToFront();
@@ -89,7 +90,7 @@ try {
     assert.equal(await tabsFor('/a'), 1);
     const active = await ext(async () => (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0].url);
     assert.equal(active, `${base}/b`);
-    assert.equal(await ext(() => chrome.action.getBadgeText({})), '1');
+    assert.equal(await ext(() => chrome.action.getBadgeText({})), '');
     await pageB.close();
   });
 
@@ -141,11 +142,31 @@ try {
     assert.equal(await tabsFor('/c'), 2);
   });
 
-  await step('pause allows duplicates', async () => {
+  await step('pause allows duplicates; badge counts them and they get one colored group', async () => {
     await ext(() => chrome.storage.local.set({ paused: true }));
     await ext((url) => chrome.tabs.create({ url, active: false }), `${base}/a`);
     await settle();
     assert.equal(await tabsFor('/a'), 2);
+    assert.equal(await ext(() => chrome.action.getBadgeText({})), '1');
+    const groups = await ext(async (url) => {
+      const tabs = (await chrome.tabs.query({})).filter((t) => t.url === url);
+      return Promise.all(tabs.map(async (t) => (t.groupId === -1 ? null : (await chrome.tabGroups.get(t.groupId)).title)));
+    }, `${base}/a`);
+    assert.deepEqual(groups, ['⧉ site.test', '⧉ site.test']);
+  });
+
+  await step('turning colors off removes the UniTabs groups', async () => {
+    await ext(() => chrome.storage.local.set({ colorDuplicates: false }));
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${new URL(sw.url()).host}/src/popup.html`);
+    await popup.locator('details.settings summary').click();
+    await popup.getByLabel('Color duplicate tabs in groups').check();
+    await settle();
+    await popup.getByLabel('Color duplicate tabs in groups').uncheck();
+    await settle();
+    const grouped = await ext(async () => (await chrome.tabs.query({})).filter((t) => t.groupId !== -1).length);
+    assert.equal(grouped, 0);
+    await popup.close();
   });
 
   await step('allow list allows duplicates for the domain', async () => {
@@ -159,20 +180,45 @@ try {
     assert.equal(await tabsFor('/d'), 2);
   });
 
-  await step('popup "Close duplicate tabs now" closes extra tabs, keeps the oldest', async () => {
+  await step('popup lists each duplicate page; "Merge" keeps one tab of that page only', async () => {
     await reset();
     await ext(() => chrome.storage.local.set({ paused: true }));
-    await ext(async (url) => {
-      for (let i = 0; i < 3; i++) await chrome.tabs.create({ url, active: false });
-    }, `${base}/e`);
+    await ext(async (base) => {
+      for (let i = 0; i < 3; i++) await chrome.tabs.create({ url: `${base}/e`, active: false });
+      for (let i = 0; i < 2; i++) await chrome.tabs.create({ url: `${base}/f`, active: false });
+    }, base);
     await settle();
-    assert.equal(await tabsFor('/e'), 3);
     const popup = await context.newPage();
     await popup.goto(`chrome-extension://${new URL(sw.url()).host}/src/popup.html`);
-    await popup.getByRole('button', { name: 'Close duplicate tabs now' }).click();
-    await popup.getByText('Closed 2 tab(s).').waitFor();
+    await popup.locator('.set').nth(1).waitFor();
+    assert.equal(await popup.locator('#count').textContent(), '3');
+    assert.equal(await popup.locator('#active').isChecked(), false);
+    await popup.locator('.set', { hasText: '/e' }).getByRole('button', { name: 'Merge', exact: true }).click();
+    await popup.locator('.set').nth(1).waitFor({ state: 'detached' });
     assert.equal(await tabsFor('/e'), 1);
-    assert.equal(await popup.locator('#paused').isChecked(), true);
+    assert.equal(await tabsFor('/f'), 2);
+    await popup.close();
+  });
+
+  await step('popup "Merge all" closes every copy and shows the empty state', async () => {
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${new URL(sw.url()).host}/src/popup.html`);
+    await popup.getByRole('button', { name: 'Merge all' }).click();
+    await popup.getByText('Every tab is unique.').waitFor();
+    assert.equal(await tabsFor('/f'), 1);
+    assert.match(await popup.locator('#stats').textContent(), /^3 duplicate tabs closed/);
+    await popup.close();
+  });
+
+  await step('recently stopped list shows a page that UniTabs closed', async () => {
+    await ext(() => chrome.storage.local.set({ paused: false }));
+    await ext((url) => chrome.tabs.create({ url, active: false }), `${base}/f`);
+    await settle();
+    assert.equal(await tabsFor('/f'), 1);
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${new URL(sw.url()).host}/src/popup.html`);
+    await popup.getByText('Recently stopped').waitFor();
+    assert.equal(await popup.locator('#recent li').count(), 1);
     await popup.close();
   });
 } finally {
