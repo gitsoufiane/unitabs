@@ -29,14 +29,18 @@ Project page: <https://schaoufi.com/projects/unitabs>
 
 ## Install
 
-**From the Chrome Web Store:** after publication, click **Add to Chrome**.
+UniTabs is not in the Chrome Web Store. Install it by hand (works in Chrome, Edge, Brave, and other Chromium browsers):
 
-**From source (developer mode):**
+1. Download [`unitabs.zip`](https://github.com/gitsoufiane/unitabs/releases/latest/download/unitabs.zip) from the latest release.
+2. Unzip it into a folder you keep, for example `Documents/unitabs`. Chrome loads the extension from that folder, so do not delete or move it.
+3. Open `chrome://extensions`.
+4. Turn on **Developer mode** (top right).
+5. Click **Load unpacked** and select the unzipped folder (the one that contains `manifest.json`).
+6. Optional: pin UniTabs from the puzzle icon in the toolbar.
 
-1. Open `chrome://extensions`.
-2. Turn on **Developer mode** (top right).
-3. Click **Load unpacked** and select this folder.
-4. Optional: pin UniTabs from the puzzle icon in the toolbar.
+**Update:** download the new zip, replace the files in the same folder, then click the reload arrow on the UniTabs card in `chrome://extensions`. Your settings stay. Chrome does not update it by itself.
+
+Why not a `.crx` file: on Windows and macOS, Chrome installs `.crx` files only from the Chrome Web Store ([Chrome docs](https://developer.chrome.com/docs/extensions/how-to/distribute/install-extensions)).
 
 To change the shortcut, open `chrome://extensions/shortcuts`.
 
@@ -59,12 +63,12 @@ npm test                        # unit tests (Node only)
 npm run test:e2e                # 14 scenarios in Chromium with the extension loaded
 node scripts/popup-shots.mjs    # popup screenshots for the store
 npm run assets                  # icons and store images from assets/icon.svg
-npm run package                 # dist/unitabs-<version>.zip for the store
+npm run package                 # dist/unitabs-<version>.zip for a release
 ```
 
 `test:e2e` and the image scripts need Playwright's Chromium (branded Chrome does not load unpacked extensions from the command line). Set `PLAYWRIGHT_CORE` and `CHROMIUM` if your paths differ from the defaults in `test/e2e.mjs`.
 
-Publishing steps and every store field: [STORE.md](STORE.md).
+Release: run `npm run package`, then attach the zip to a GitHub release as `unitabs.zip`. Chrome Web Store fields, for a later store submission: [STORE.md](STORE.md).
 
 ## Files
 

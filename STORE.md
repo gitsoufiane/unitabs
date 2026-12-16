@@ -1,5 +1,7 @@
 # Chrome Web Store submission
 
+Status: not published. UniTabs ships as a GitHub release for manual install (see README). This file keeps the store fields for a later submission.
+
 Copy each field into the [Developer Dashboard](https://chrome.google.com/webstore/devconsole). Rules come from the Chrome docs listed at the end.
 
 ## Package
