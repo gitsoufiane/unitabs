@@ -81,7 +81,11 @@ UniTabs prevents and removes duplicate browser tabs. When a new tab opens a page
 
 **Data usage:** In the first group, check the box for web browsing activity or history. UniTabs reads tab URLs, and the User Data FAQ counts "the domains or URLs the browser interacts with" as user data, even when it stays on the device. In the second group, check every certification box (no sale, no unrelated use, no credit or lending use). The doc shows these boxes only as an image, so confirm the exact labels in the dashboard.
 
-**Privacy policy URL:** Host `PRIVACY.md` at a public URL (for example a GitHub repository or GitHub Pages) and paste the URL here.
+**Privacy policy URL:** <https://schaoufi.com/projects/unitabs/privacy> (same text as `PRIVACY.md`; also at <https://github.com/gitsoufiane/unitabs/blob/master/PRIVACY.md>).
+
+**Homepage URL:** <https://schaoufi.com/projects/unitabs>
+
+**Support URL:** <https://github.com/gitsoufiane/unitabs/issues>
 
 ## Distribution tab
 
@@ -93,7 +97,7 @@ UniTabs prevents and removes duplicate browser tabs. When a new tab opens a page
 
 - [ ] `npm test` and `npm run test:e2e` pass.
 - [ ] `version` in `manifest.json` is higher than the last published version.
-- [ ] `PRIVACY.md` is online, and the URL is in the Privacy tab.
+- [ ] The privacy URL above loads, and it is in the Privacy tab.
 - [ ] A developer account is registered (one-time fee) and the contact email is verified.
 
 ## Sources

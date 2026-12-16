@@ -4,6 +4,8 @@ Last updated: 2026-12-16
 
 UniTabs is a Chrome extension that finds and closes duplicate tabs.
 
+Public copy: <https://schaoufi.com/projects/unitabs/privacy>
+
 ## Data UniTabs reads
 
 - The URL and title of your open tabs. UniTabs compares URLs to find tabs that show the same page.
@@ -28,4 +30,4 @@ Remove the extension from `chrome://extensions`. Chrome deletes all UniTabs data
 
 ## Contact
 
-Open an issue in the project repository, or email <soufiane.chaoufi@gmail.com>.
+Open an issue at <https://github.com/gitsoufiane/unitabs/issues>, or email <soufiane.chaoufi@gmail.com>.

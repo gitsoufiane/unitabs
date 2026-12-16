@@ -2,6 +2,8 @@
 
 One tab per page. When a link opens a page that is already open in Chrome, UniTabs closes the new copy and shows the tab you already have.
 
+Project page: <https://schaoufi.com/projects/unitabs>
+
 ![UniTabs popup](store/popup-light.png)
 
 ## Features
