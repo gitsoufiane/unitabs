@@ -1,6 +1,6 @@
 import { urlKey } from './normalize.js';
 import { getSettings } from './settings.js';
-import { getDuplicateSets, colorDuplicates, cleanupGroups, addRecent, mergeSets } from './actions.js';
+import { getDuplicateSets, colorDuplicates, uncolorDuplicates, cleanupGroups, addRecent, mergeSets, canMarkTitles } from './actions.js';
 
 // Our own choice: long enough for Chrome to restore a large session at startup.
 const STARTUP_GRACE_MS = 10_000;
@@ -40,7 +40,7 @@ async function refresh() {
   await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
   await chrome.action.setBadgeText({ text: extra ? String(extra) : '' });
   await chrome.action.setTitle({ title: extra ? `UniTabs: ${extra} duplicate tab(s)` : 'UniTabs: no duplicate tabs' });
-  if (settings.colorDuplicates) await colorDuplicates();
+  await (settings.colorDuplicates ? colorDuplicates() : uncolorDuplicates());
   await cleanupGroups();
 }
 
@@ -90,7 +90,8 @@ async function onCommitted(details) {
   if (details.frameId !== 0 || details.documentLifecycle === 'prerender') return;
   const state = freshTabs.get(details.tabId);
   if (!state) return;
-  if (state.committedHttp && !details.transitionQualifiers.includes('client_redirect')) {
+  // Safari sends no transitionQualifiers; then only the first page of a new tab is checked.
+  if (state.committedHttp && !details.transitionQualifiers?.includes('client_redirect')) {
     freshTabs.delete(details.tabId); // a later navigation in the same tab keeps its back history
     return;
   }
@@ -124,7 +125,8 @@ chrome.tabs.onCreated.addListener((tab) => {
   enqueue(() => check(tab.id, tab.pendingUrl || tab.url));
 });
 
-chrome.webNavigation.onCreatedNavigationTarget.addListener((details) => {
+// Chrome only. Safari finds the same tabs a little later, in onCommitted.
+chrome.webNavigation.onCreatedNavigationTarget?.addListener((details) => {
   markFresh(details.tabId);
   enqueue(() => check(details.tabId, details.url));
 });
@@ -134,7 +136,7 @@ chrome.webNavigation.onCommitted.addListener((details) => {
   if (details.frameId === 0) enqueue(refresh);
 });
 
-chrome.webNavigation.onHistoryStateUpdated.addListener((details) => {
+chrome.webNavigation.onHistoryStateUpdated?.addListener((details) => {
   if (details.frameId === 0) enqueue(refresh);
 });
 
@@ -145,6 +147,12 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 });
 
 chrome.tabs.onAttached.addListener(() => enqueue(refresh));
+
+// Safari: a page that sets its own title drops the dot, so mark it again.
+// No loop: markTitle is idempotent, so the second refresh finds nothing to change.
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
+  if (canMarkTitles && changeInfo.title !== undefined) enqueue(refresh);
+});
 
 chrome.commands.onCommand.addListener((command) => {
   if (command === 'merge-duplicates') enqueue(async () => mergeSets(await getDuplicateSets()));

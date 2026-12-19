@@ -1,6 +1,6 @@
 import { getSettings } from './settings.js';
-import { getDuplicateSets, mergeSets, colorDuplicates, uncolorDuplicates, getRecent, hostLabel } from './actions.js';
-import { colorFor } from './duplicates.js';
+import { getDuplicateSets, mergeSets, colorDuplicates, uncolorDuplicates, getRecent, hostLabel, canGroup, canMarkTitles } from './actions.js';
+import { colorFor, dotFor } from './duplicates.js';
 
 // Chrome tab group colors, so the dot in the popup matches the group in the tab strip.
 const GROUP_HEX = { grey: '#5f6368', blue: '#1a73e8', red: '#d93025', yellow: '#f9ab00', green: '#188038',
@@ -72,7 +72,9 @@ function renderSet(set, windowCount) {
   });
 
   const head = el('div', { className: 'set-head' },
-    el('span', { className: 'dot', style: `background:${GROUP_HEX[colorFor(set.key)]}` }),
+    canMarkTitles
+      ? el('span', { className: 'dot-emoji', ariaHidden: 'true' }, dotFor(set.key))
+      : el('span', { className: 'dot', style: `background:${GROUP_HEX[colorFor(set.key)]}` }),
     favicon(keeper),
     el('div', { className: 'set-text' },
       el('div', { className: 'title', title: keeper.url }, keeper.title || keeper.url),
@@ -123,6 +125,8 @@ $('mergeAll').addEventListener('click', async () => {
   await render();
 });
 
+$('colorRow').hidden = !canGroup && !canMarkTitles;
+if (canMarkTitles) $('colorLabel').textContent = 'Mark duplicate tabs with a colored dot';
 const [command] = (await chrome.commands.getAll()).filter((c) => c.name === 'merge-duplicates');
 $('shortcut').textContent = command?.shortcut || 'not set';
 await render();

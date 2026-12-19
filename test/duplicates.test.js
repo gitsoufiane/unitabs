@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findDuplicateSets, extraTabs, colorFor, GROUP_COLORS } from '../src/duplicates.js';
+import { findDuplicateSets, extraTabs, colorFor, GROUP_COLORS, dotFor, TITLE_DOTS, markTitle, stripMark } from '../src/duplicates.js';
 
 const settings = { ignoreFragment: false, allowList: [] };
 const tab = (id, url, extra = {}) => ({ id, url, active: false, pinned: false, incognito: false, ...extra });
@@ -39,4 +39,22 @@ test('extraTabs keeps the keeper and pinned copies', () => {
 test('colorFor is stable and returns a Chrome group color', () => {
   assert.equal(colorFor('a.com/x'), colorFor('a.com/x'));
   assert.ok(GROUP_COLORS.includes(colorFor('anything')));
+});
+
+test('tabs in different groups and windows still form one set', () => {
+  const sets = findDuplicateSets([tab(1, 'https://a.com', { groupId: 5, windowId: 1 }),
+    tab(2, 'https://a.com', { groupId: 9, windowId: 2 }), tab(3, 'https://a.com', { groupId: -1, windowId: 1 })], settings);
+  assert.equal(sets.length, 1);
+  assert.equal(sets[0].tabs.length, 3);
+});
+
+test('title marker adds one dot, never stacks, and strips cleanly', () => {
+  const dot = dotFor('a.com/x');
+  assert.ok(TITLE_DOTS.includes(dot));
+  assert.equal(dotFor('a.com/x'), dot);
+  const marked = markTitle('Inbox', dot);
+  assert.equal(marked, `${dot} Inbox`);
+  assert.equal(markTitle(marked, TITLE_DOTS[0]), `${TITLE_DOTS[0]} Inbox`);
+  assert.equal(stripMark(marked), 'Inbox');
+  assert.equal(stripMark('🟠Inbox'), '🟠Inbox');
 });

@@ -25,6 +25,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   width: 360px;
   margin: 0;
@@ -69,6 +70,7 @@ main { padding: 4px 14px 10px; }
 .set { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .set-head { display: flex; align-items: center; gap: 10px; padding: 9px 10px; }
 .dot { width: 4px; align-self: stretch; border-radius: 2px; flex: none; }
+.dot-emoji { flex: none; font-size: 12px; line-height: 1; }
 .fav { width: 16px; height: 16px; flex: none; border-radius: 3px; }
 .fav-letter { display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 700; }
 .set-text { flex: 1; min-width: 0; }

@@ -169,6 +169,49 @@ try {
     await popup.close();
   });
 
+  await step('duplicate in your own tab group: new tab closes, your group stays as it was', async () => {
+    await reset();
+    const groupId = await ext(async (url) => {
+      const tab = await chrome.tabs.create({ url, active: false });
+      const id = await chrome.tabs.group({ tabIds: [tab.id] });
+      await chrome.tabGroups.update(id, { title: 'Work', color: 'blue' });
+      return id;
+    }, `${base}/g`);
+    await settle();
+    await ext((url) => chrome.tabs.create({ url }), `${base}/g`);
+    await settle();
+    assert.equal(await tabsFor('/g'), 1);
+    const state = await ext(async (url) => {
+      const [tab] = await chrome.tabs.query({ url });
+      const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      return { groupId: tab.groupId, title: (await chrome.tabGroups.get(tab.groupId)).title, activeUrl: active.url };
+    }, `${base}/g`);
+    assert.deepEqual(state, { groupId, title: 'Work', activeUrl: `${base}/g` });
+  });
+
+  await step('copies in two of your groups: counted and merged, never moved to a UniTabs group', async () => {
+    await ext(() => chrome.storage.local.set({ paused: true }));
+    await ext(async (url) => {
+      for (const title of ['Work', 'Home']) {
+        const tab = await chrome.tabs.create({ url, active: false });
+        const id = await chrome.tabs.group({ tabIds: [tab.id] });
+        await chrome.tabGroups.update(id, { title });
+      }
+    }, `${base}/h`);
+    await settle();
+    assert.equal(await tabsFor('/h'), 2);
+    assert.equal(await ext(() => chrome.action.getBadgeText({})), '1');
+    const titles = await ext(async (url) => Promise.all((await chrome.tabs.query({ url }))
+      .map(async (t) => (await chrome.tabGroups.get(t.groupId)).title)), `${base}/h`);
+    assert.deepEqual(titles.sort(), ['Home', 'Work']);
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${new URL(sw.url()).host}/src/popup.html`);
+    await popup.locator('.set', { hasText: '/h' }).getByRole('button', { name: 'Merge', exact: true }).click();
+    await popup.getByText('Every tab is unique.').waitFor();
+    assert.equal(await tabsFor('/h'), 1);
+    await popup.close();
+  });
+
   await step('allow list allows duplicates for the domain', async () => {
     await reset();
     await ext(() => chrome.storage.local.set({ allowList: ['site.test'] }));

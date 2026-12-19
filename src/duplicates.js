@@ -27,9 +27,29 @@ export function extraTabs(set) {
 
 export const GROUP_COLORS = ['orange', 'pink', 'purple', 'cyan', 'red', 'blue', 'yellow', 'green'];
 
-// Same page, same color, so colors do not jump when other sets change.
-export function colorFor(key) {
+function hashOf(key) {
   let hash = 0;
   for (const ch of key) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return GROUP_COLORS[hash % GROUP_COLORS.length];
+  return hash;
+}
+
+// Same page, same color, so colors do not jump when other sets change.
+export function colorFor(key) {
+  return GROUP_COLORS[hashOf(key) % GROUP_COLORS.length];
+}
+
+// Safari has no tab groups, so duplicates get a colored dot at the start of the tab title.
+export const TITLE_DOTS = ['🟠', '🟣', '🔵', '🔴', '🟡', '🟢', '🟤'];
+const MARK = new RegExp(`^(?:${TITLE_DOTS.join('|')}) `, 'u');
+
+export function dotFor(key) {
+  return TITLE_DOTS[hashOf(key) % TITLE_DOTS.length];
+}
+
+export function stripMark(title) {
+  return title.replace(MARK, '');
+}
+
+export function markTitle(title, dot) {
+  return `${dot} ${stripMark(title)}`;
 }
